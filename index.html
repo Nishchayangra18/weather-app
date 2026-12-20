@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKYCRED · Weather</title>
+  <meta name="description" content="Check the sky's credit score before you step out." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08080a;
+      --surface: #111114;
+      --surface-2: #17171c;
+      --line: #24242b;
+      --text: #f4f1ea;
+      --muted: #8d8a94;
+      --gold: #e3bf6b;
+      --gold-deep: #b8913c;
+      --purple: #8f6bff;
+      --red: #ff6b6b;
+      --grad: linear-gradient(135deg, var(--gold) 0%, var(--purple) 100%);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--text); }
+    body {
+      font-family: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(143, 107, 255, 0.14), transparent 60%),
+        radial-gradient(700px 400px at -10% 10%, rgba(227, 191, 107, 0.08), transparent 60%),
+        var(--bg);
+    }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+
+    /* Header */
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--grad);
+      display: grid; place-items: center; font-size: 22px;
+      box-shadow: 0 6px 24px rgba(143, 107, 255, 0.25);
+    }
+    .wordmark { font-weight: 800; font-size: 22px; letter-spacing: 0.06em; }
+    .wordmark span { color: var(--gold); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+      padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--muted); background: rgba(255, 255, 255, 0.02);
+    }
+    .badge::before {
+      content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3ddc84;
+      box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6); animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.5); }
+      70% { box-shadow: 0 0 0 8px rgba(61, 220, 132, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0); }
+    }
+    .tagline { margin: 28px 0 24px; font-size: 26px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+    .tagline em {
+      font-style: normal; background: var(--grad);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    /* Search */
+    .search { display: flex; gap: 10px; }
+    .search input {
+      flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--text);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+      padding: 14px 16px; outline: none; transition: border-color .2s, box-shadow .2s;
+    }
+    .search input::placeholder { color: #5d5a64; }
+    .search input:focus { border-color: var(--gold-deep); box-shadow: 0 0 0 3px rgba(227, 191, 107, 0.12); }
+    .btn {
+      font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+      border: none; border-radius: 14px; padding: 0 22px;
+      color: #141008; background: linear-gradient(135deg, #f0d38a, var(--gold) 50%, var(--gold-deep));
+      transition: transform .12s, filter .2s, opacity .2s;
+    }
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+    .chip {
+      font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+      color: var(--muted); background: var(--surface); border: 1px solid var(--line);
+      border-radius: 999px; padding: 8px 14px; transition: all .18s;
+    }
+    .chip:hover { color: var(--text); border-color: #3a3a44; }
+    .chip.active {
+      color: var(--gold); border-color: var(--gold-deep);
+      background: rgba(227, 191, 107, 0.08);
+    }
+
+    /* Status */
+    .status { display: none; align-items: center; gap: 12px; padding: 18px 4px; color: var(--muted); font-size: 14px; }
+    .status.show { display: flex; }
+    .status.error { color: var(--red); }
+    .spinner {
+      width: 20px; height: 20px; border-radius: 50%; flex: none;
+      border: 2.5px solid rgba(227, 191, 107, 0.2); border-top-color: var(--gold);
+      animation: spin .8s linear infinite;
+    }
+    .status.error .spinner { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Card */
+    .card {
+      display: none; position: relative; overflow: hidden;
+      border-radius: 22px; padding: 26px 24px 22px;
+      background:
+        radial-gradient(500px 220px at 100% 0%, rgba(143, 107, 255, 0.18), transparent 60%),
+        radial-gradient(400px 200px at 0% 100%, rgba(227, 191, 107, 0.10), transparent 60%),
+        linear-gradient(160deg, #1a1a20, #0f0f12);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .card.show { display: block; animation: rise .5s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+    .card::before {
+      content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+      background: linear-gradient(135deg, rgba(227, 191, 107, 0.5), transparent 40%, transparent 60%, rgba(143, 107, 255, 0.5));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .city { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
+    .region { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .localtime {
+      margin-top: 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+      color: var(--gold); letter-spacing: 0.02em;
+    }
+    .icon { width: 72px; height: 72px; flex: none; margin: -8px -6px 0 0; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .5)); }
+    .temp-row { display: flex; align-items: flex-end; gap: 16px; margin: 18px 0 6px; }
+    .temp { font-size: 72px; font-weight: 800; line-height: .9; letter-spacing: -0.04em; }
+    .temp sup { font-size: 28px; font-weight: 700; vertical-align: top; margin-left: 2px; color: var(--muted); }
+    .cond { padding-bottom: 6px; }
+    .cond-text { font-size: 17px; font-weight: 700; }
+    .feels { color: var(--muted); font-size: 13px; margin-top: 3px; }
+
+    .mood {
+      display: flex; align-items: center; gap: 12px; margin: 18px 0;
+      padding: 12px 16px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(227, 191, 107, 0.12), rgba(143, 107, 255, 0.12));
+      border: 1px solid rgba(227, 191, 107, 0.22);
+    }
+    .mood-emoji { font-size: 26px; line-height: 1; }
+    .mood-label { font-weight: 800; font-size: 15px; color: var(--gold); }
+    .mood-advice { font-size: 13px; color: #c9c5cf; margin-top: 2px; }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat {
+      background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    .stat-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .stat-value { font-size: 20px; font-weight: 800; margin-top: 4px; }
+    .stat-value small { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+
+    /* JSON */
+    .json { display: none; margin-top: 22px; }
+    .json.show { display: block; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tab {
+      font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      color: var(--muted); background: transparent; border: 1px solid var(--line);
+      border-radius: 10px; padding: 8px 14px; transition: all .18s;
+    }
+    .tab.active { color: var(--text); background: var(--surface-2); border-color: #34343d; }
+    .json-box { position: relative; }
+    .json-box pre {
+      max-height: 320px; overflow: auto; margin: 0;
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6;
+      color: #d8d4dd; background: var(--surface); border: 1px solid var(--line);
+      border-radius: 14px; padding: 16px; padding-top: 44px;
+      white-space: pre; word-break: normal;
+    }
+    .json-box pre.raw { white-space: pre-wrap; word-break: break-all; }
+    .copy {
+      position: absolute; top: 10px; right: 10px;
+      font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+      color: var(--gold); background: var(--surface-2); border: 1px solid #34343d;
+      border-radius: 8px; padding: 6px 12px;
+    }
+    .copy:hover { border-color: var(--gold-deep); }
+
+    footer { margin-top: 36px; text-align: center; color: #5d5a64; font-size: 12px; }
+    footer a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted #5d5a64; }
+    footer a:hover { color: var(--gold); }
+
+    @media (max-width: 480px) {
+      .tagline { font-size: 22px; }
+      .temp { font-size: 60px; }
+      .stat-value { font-size: 17px; }
+      .stat { padding: 10px 12px; }
+      .btn { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">☁️</div>
+        <div class="wordmark">SKY<span>CRED</span></div>
+      </div>
+      <div class="badge">LIVE WEATHER</div>
+    </header>
+
+    <h1 class="tagline">Check the sky’s <em>credit score</em> before you step out.</h1>
+
+    <form class="search" id="searchForm" autocomplete="off">
+      <input id="cityInput" type="text" placeholder="Enter a city name..." autocomplete="off" aria-label="City name" />
+      <button class="btn" id="searchBtn" type="submit">Search</button>
+    </form>
+
+    <div class="chips" id="chips" role="group" aria-label="Popular cities"></div>
+
+    <div class="status" id="status" role="status" aria-live="polite">
+      <div class="spinner"></div>
+      <span id="statusText"></span>
+    </div>
+
+    <section class="card" id="card" aria-live="polite">
+      <div class="card-top">
+        <div>
+          <div class="city" id="city"></div>
+          <div class="region" id="region"></div>
+          <div class="localtime" id="localtime"></div>
+        </div>
+        <img class="icon" id="icon" alt="" />
+      </div>
+      <div class="temp-row">
+        <div class="temp" id="temp"></div>
+        <div class="cond">
+          <div class="cond-text" id="condText"></div>
+          <div class="feels" id="feels"></div>
+        </div>
+      </div>
+      <div class="mood">
+        <div class="mood-emoji" id="moodEmoji"></div>
+        <div>
+          <div class="mood-label" id="moodLabel"></div>
+          <div class="mood-advice" id="moodAdvice"></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">Humidity</div><div class="stat-value" id="humidity"></div></div>
+        <div class="stat"><div class="stat-label">Wind</div><div class="stat-value" id="wind"></div></div>
+        <div class="stat"><div class="stat-label">UV Index</div><div class="stat-value" id="uv"></div></div>
+      </div>
+    </section>
+
+    <section class="json" id="json">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="formatted" role="tab" type="button">Formatted JSON</button>
+        <button class="tab" data-tab="raw" role="tab" type="button">Raw JSON</button>
+      </div>
+      <div class="json-box" data-panel="formatted">
+        <button class="copy" type="button" data-copy="formatted">Copy</button>
+        <pre id="jsonFormatted"></pre>
+      </div>
+      <div class="json-box" data-panel="raw" hidden>
+        <button class="copy" type="button" data-copy="raw">Copy</button>
+        <pre class="raw" id="jsonRaw"></pre>
+      </div>
+    </section>
+
+    <footer>
+      Powered by <a href="https://www.weatherapi.com/" target="_blank" rel="noopener" title="Free Weather API">WeatherAPI.com</a>
+      · Not a real credit score, just vibes.
+    </footer>
+  </div>
+
+  <script>
+    const CITIES = ['Mumbai', 'Delhi', 'Bengaluru', 'Hyderabad', 'Chennai', 'Kolkata', 'Pune', 'Ahmedabad', 'New York', 'London'];
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      form: $('searchForm'), input: $('cityInput'), chips: $('chips'),
+      status: $('status'), statusText: $('statusText'),
+      card: $('card'), json: $('json'),
+      city: $('city'), region: $('region'), localtime: $('localtime'), icon: $('icon'),
+      temp: $('temp'), condText: $('condText'), feels: $('feels'),
+      moodEmoji: $('moodEmoji'), moodLabel: $('moodLabel'), moodAdvice: $('moodAdvice'),
+      humidity: $('humidity'), wind: $('wind'), uv: $('uv'),
+      jsonFormatted: $('jsonFormatted'), jsonRaw: $('jsonRaw'),
+    };
+
+    // Mood rules: checked top to bottom, first match wins. Uses unrounded temp_c.
+    function getMood(tempC, humidity, windKph) {
+      if (tempC >= 36) return { emoji: '🔥', label: 'Scorching Mode', advice: 'Blazing hot — hydrate and stay indoors.' };
+      if (tempC <= 8) return { emoji: '🥶', label: 'Freeze Frame', advice: 'Bone-chilling cold — bundle up tight.' };
+      if (tempC >= 20 && tempC <= 28 && humidity < 60 && windKph < 15)
+        return { emoji: '😎', label: 'Blissful & Breezy', advice: 'Textbook perfect weather — go outside.' };
+      if (humidity >= 80) return { emoji: '💦', label: 'Sticky Situation', advice: 'Heavy, humid air — expect some sweat.' };
+      if (windKph >= 30) return { emoji: '🌪️', label: 'Wild & Windy', advice: 'Strong gusts — hold onto your hat.' };
+      if (tempC > 28) return { emoji: '☀️', label: 'Warm & Sunny', advice: 'Pleasant warmth, light layers work.' };
+      if (tempC < 20) return { emoji: '🧥', label: 'Cool & Crisp', advice: 'A light jacket will serve you well.' };
+      return { emoji: '🙂', label: 'Mild Mood', advice: 'Nothing extreme — a balanced day ahead.' };
+    }
+
+    // WeatherAPI gives "2026-12-20 9:05"; normalise to "YYYY-MM-DD HH:mm".
+    function formatLocalTime(s) {
+      const m = /^(\d{4}-\d{2}-\d{2})\s+(\d{1,2}):(\d{2})/.exec(s || '');
+      return m ? `${m[1]} ${m[2].padStart(2, '0')}:${m[3]}` : (s || '');
+    }
+
+    // Chips
+    CITIES.forEach((name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = name;
+      b.dataset.city = name;
+      b.addEventListener('click', () => {
+        els.input.value = name;
+        setActiveChip(name);
+        fetchWeather(name);
+      });
+      els.chips.appendChild(b);
+    });
+
+    function setActiveChip(name) {
+      els.chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c.dataset.city === name));
+    }
+
+    // Typed search (button click or Enter key both submit the form)
+    els.form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const city = els.input.value.trim();
+      if (!city) return;
+      setActiveChip(null);
+      fetchWeather(city);
+    });
+
+    function showStatus(text, isError) {
+      els.statusText.textContent = text;
+      els.status.classList.toggle('error', !!isError);
+      els.status.classList.add('show');
+    }
+
+    let requestId = 0;
+
+    async function fetchWeather(city) {
+      const id = ++requestId; // only the latest request may update the page
+      els.card.classList.remove('show');
+      els.json.classList.remove('show');
+      showStatus(`Fetching weather for ${city}…`, false);
+
+      let res, data;
+      try {
+        res = await fetch('/api/weather?q=' + encodeURIComponent(city));
+        data = await res.json();
+      } catch (err) {
+        if (id !== requestId) return;
+        showStatus('Network error — could not reach the weather service.', true);
+        return;
+      }
+      if (id !== requestId) return;
+
+      if (!res.ok || data.error) {
+        const msg = (data && data.error && data.error.message) || `Request failed (HTTP ${res.status}).`;
+        showStatus(msg, true);
+        return;
+      }
+
+      render(data);
+      els.status.classList.remove('show');
+    }
+
+    function render(data) {
+      const { location: loc, current: cur } = data;
+
+      els.city.textContent = loc.name;
+      els.region.textContent = [loc.region, loc.country].filter(Boolean).join(', ');
+      els.localtime.textContent = 'Local time: ' + formatLocalTime(loc.localtime);
+      const iconUrl = cur.condition.icon || '';
+      els.icon.src = iconUrl.startsWith('//') ? 'https:' + iconUrl.replace('64x64', '128x128') : iconUrl;
+      els.icon.alt = cur.condition.text;
+
+      els.temp.innerHTML = `${Math.round(cur.temp_c)}<sup>°C</sup>`;
+      els.condText.textContent = cur.condition.text;
+      els.feels.textContent = `Feels like ${Math.round(cur.feelslike_c)}°C`;
+
+      const mood = getMood(cur.temp_c, cur.humidity, cur.wind_kph);
+      els.moodEmoji.textContent = mood.emoji;
+      els.moodLabel.textContent = mood.label;
+      els.moodAdvice.textContent = mood.advice;
+
+      els.humidity.innerHTML = `${cur.humidity}<small>%</small>`;
+      els.wind.innerHTML = `${cur.wind_kph}<small>kph</small>`;
+      els.uv.textContent = cur.uv;
+
+      els.jsonFormatted.textContent = JSON.stringify(data, null, 2);
+      els.jsonRaw.textContent = JSON.stringify(data);
+
+      els.card.classList.add('show');
+      els.json.classList.add('show');
+    }
+
+    // JSON tabs
+    document.querySelectorAll('.tab').forEach((t) => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
+        document.querySelectorAll('.json-box').forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.tab; });
+      });
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.copy').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = btn.dataset.copy === 'raw' ? els.jsonRaw.textContent : els.jsonFormatted.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+        btn.textContent = 'Copied!';
+        clearTimeout(btn._t);
+        btn._t = setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+      });
+    });
+
+    // Default: Mumbai on load
+    els.input.value = '';
+    setActiveChip('Mumbai');
+    fetchWeather('Mumbai');
+  </script>
+</body>
+</html>
